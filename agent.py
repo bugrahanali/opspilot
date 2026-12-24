@@ -7,7 +7,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from tools.specs import SYSTEM, TOOL_SPECS, TOOLS
+from tools.execute import call_tool
+from tools.specs import SYSTEM, TOOL_SPECS
 
 load_dotenv()
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
@@ -41,10 +42,7 @@ def run(task: str) -> str:
         parts = []
         for call in resp.function_calls:
             print(f"[adım {step}] {call.name}({json.dumps(call.args, ensure_ascii=False)})")
-            try:
-                result = TOOLS[call.name](**call.args)
-            except Exception as e:
-                result = {"error": f"{type(e).__name__}: {e}"}
+            result = call_tool(call.name, dict(call.args or {}))
             print(f"          -> {json.dumps(result, ensure_ascii=False)[:200]}")
             called.append(call.name)
             parts.append(types.Part.from_function_response(name=call.name, response={"result": result}))

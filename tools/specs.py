@@ -1,11 +1,17 @@
 """Modelden bağımsız ortak parçalar: araçlar, araç şemaları ve sistem talimatı."""
 from tools.jaeger import find_error_traces
+from tools.flags import disable_flag, list_active_flags
 from tools.prometheus import error_rate
 
 TOOLS = {
     "find_error_traces": find_error_traces,
     "error_rate": error_rate,
+    "list_active_flags": list_active_flags,
+    "disable_flag": disable_flag,
 }
+
+# Sistemi değiştiren araçlar: çalışmadan önce insan onayı gerekir.
+REQUIRES_APPROVAL = {"disable_flag"}
 
 TOOL_SPECS = [
     {
@@ -38,6 +44,22 @@ TOOL_SPECS = [
             "required": ["service", "span_name", "minutes"],
         },
     },
+    {
+        "name": "list_active_flags",
+        "description": "Şu an açık olan feature flag'leri ve flag dosyasının en son ne zaman değiştiğini döner. "
+                       "'Son zamanlarda ne değişti' sorusu için; hata başlangıç saatiyle karşılaştır.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "disable_flag",
+        "description": "Bir feature flag'i kapatır. Sistemi değiştirir, çalışmadan önce insan onayı istenir. "
+                       "Sadece kanıtların o flag'i işaret ettiği durumda öner.",
+        "parameters": {
+            "type": "object",
+            "properties": {"flag_name": {"type": "string"}},
+            "required": ["flag_name"],
+        },
+    },
 ]
 
 SYSTEM = """Sen bir IT olay inceleme asistanısın. Araçlarla kanıt topla, tahmin yürütme.
@@ -46,4 +68,6 @@ Kurallar:
 - Az veriyle kesin konuşma; sayıları "N denemede M hata" diye ver.
 - Hatanın başladığı servisi bul, yukarı taşıyan servisleri kök neden sanma.
 - Sadece gerçekten çağırdığın araçların sonuçlarından bahset.
+- Teşhisten sonra son değişiklikleri kontrol et. Bir flag sorunla ilişkiliyse kapatılmasını disable_flag ile öner;
+  insan reddederse ısrar etme, raporda belirt.
 Bitince Türkçe rapor yaz, üç başlık: Ne / Kanıt / Ne değil. Kısa tut."""

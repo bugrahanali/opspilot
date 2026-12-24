@@ -6,8 +6,8 @@ Mikroservis sistemlerinde olay incelemesi yapan bir LLM agent'ı. Agent, trace v
 Test ortamı olarak [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) kullanılır:
 yaklaşık 25 servisten oluşan bir e-ticaret uygulaması ve feature flag'lerle tetiklenebilen kontrollü arızalar.
 
-> Durum: geliştirme aşamasında. Agent döngüsü ve iki gözlemlenebilirlik aracı çalışıyor;
-> onaylı aksiyon ve ölçüm aşamaları sırada.
+> Durum: geliştirme aşamasında. Agent döngüsü, gözlemlenebilirlik araçları, onaylı aksiyon ve kodla doğrulama
+> çalışıyor; ölçüm aşaması sırada.
 
 ## Nasıl çalışır
 
@@ -28,6 +28,19 @@ görev ──> LLM ──> araç çağrısı ──> agent döngüsü ──> Ja
 |---|---|---|
 | `find_error_traces` | Jaeger | Hata hangi serviste başlıyor, mesajı ne? |
 | `error_rate` | Prometheus | Hata ne zaman başladı, ne kadar yaygın? |
+| `list_active_flags` | flagd | Son zamanlarda ne değişti? |
+| `disable_flag` | flagd | (aksiyon) Sorunlu flag'i kapat. İnsan onayı gerekir. |
+
+## Güvenlik ve doğrulama
+
+- **Allowlist:** Model yalnızca `TOOLS` içindeki fonksiyonları çağırabilir; tüm çağrılar `tools/execute.py` üzerinden geçer.
+- **İnsan onayı:** Sistemi değiştiren araçlar (`REQUIRES_APPROVAL`) çalışmadan önce terminalde onay ister.
+  Reddedilirse model bunu araç sonucu olarak görür.
+- **Aksiyon doğrulaması (`verify.py`):** Aksiyondan sonra hata oranı yalnızca aksiyon sonrası pencerede yeniden ölçülür.
+  "Düzeldi" kararını model değil eşik verir (hata oranı <= %5, en az 5 çağrı).
+- **Rapor kontrolü (`verify.py`):** Raporda adı geçen veri kaynakları ve servisler araç kaydıyla karşılaştırılır.
+  Hiçbir araç sonucunda yer almayan servis iddiaları ("cart'ta artış yok" gibi) işaretlenir.
+- **Kayıt:** Her çalıştırmanın tüm konuşması, araç çağrıları ve doğrulama sonucu `runs/` altına JSON olarak yazılır.
 
 Tasarım notları:
 - `find_error_traces` hatayı yukarı taşıyan servisleri değil, alt ağacında başka hata olmayan span'i kaynak sayar.
@@ -64,6 +77,6 @@ Tasarım notları:
 - [x] Ortam kurulumu ve elle teşhis
 - [x] Jaeger ve Prometheus araçları
 - [x] Elle yazılmış agent döngüsü (Gemini, Groq)
-- [ ] Onaylı aksiyon (allowlist + insan onayı) ve kodla doğrulama
+- [x] Onaylı aksiyon (allowlist + insan onayı) ve kodla doğrulama
 - [ ] Ölçüm: arıza başına 10 çalıştırma, doğru teşhis oranı, adım sayısı
 - [ ] Log okuyan alt agent ile karşılaştırma
