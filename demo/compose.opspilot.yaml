@@ -1,0 +1,8 @@
+# OpsPilot deneyi: product-catalog bellek sınırı 20M -> 60M
+# Geri almak için bu dosyayı komuttan çıkarıp servisi yeniden başlat.
+services:
+  product-catalog:
+    deploy:
+      resources:
+        limits:
+          memory: 60M
