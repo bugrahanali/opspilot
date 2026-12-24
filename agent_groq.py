@@ -1,7 +1,9 @@
 """OpsPilot agent döngüsü (Groq, OpenAI uyumlu API)."""
+import datetime as dt
 import json
 import os
 import sys
+from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -14,6 +16,15 @@ MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 MAX_STEPS = 8
 
 TOOLS_SCHEMA = [{"type": "function", "function": spec} for spec in TOOL_SPECS]
+RUNS_DIR = Path(__file__).parent / "runs"
+
+
+def _save_transcript(messages: list) -> Path:
+    RUNS_DIR.mkdir(exist_ok=True)
+    path = RUNS_DIR / f"{dt.datetime.now():%Y%m%d-%H%M%S}.json"
+    plain = [m if isinstance(m, dict) else m.model_dump(exclude_none=True) for m in messages]
+    path.write_text(json.dumps({"model": MODEL, "messages": plain}, indent=2, ensure_ascii=False), encoding="utf-8")
+    return path
 
 
 def run(task: str) -> str:
@@ -30,6 +41,7 @@ def run(task: str) -> str:
 
         if not msg.tool_calls:
             print(f"[çağrılan araçlar: {', '.join(called) or 'hiçbiri'}]")
+            print(f"[konuşma kaydı: {_save_transcript(messages)}]")
             return msg.content
 
         for call in msg.tool_calls:
@@ -45,6 +57,7 @@ def run(task: str) -> str:
             messages.append({"role": "tool", "tool_call_id": call.id,
                              "content": json.dumps(result, ensure_ascii=False)})
 
+    print(f"[konuşma kaydı: {_save_transcript(messages)}]")
     return "Adım sınırına ulaşıldı, rapor yazılamadı."
 
 
