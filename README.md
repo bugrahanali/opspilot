@@ -37,9 +37,10 @@ görev ──> LLM ──> araç çağrısı ──> agent döngüsü ──> Ja
 - **İnsan onayı:** Sistemi değiştiren araçlar (`REQUIRES_APPROVAL`) çalışmadan önce terminalde onay ister.
   Reddedilirse model bunu araç sonucu olarak görür.
 - **Aksiyon doğrulaması (`verify.py`):** Aksiyondan sonra hata oranı yalnızca aksiyon sonrası pencerede yeniden ölçülür.
-  "Düzeldi" kararını model değil eşik verir (hata oranı <= %5, en az 5 çağrı).
+  "Düzeldi" kararını model değil eşik verir: en az 10 çağrı birikene kadar (en fazla 10 dk) beklenir, hata oranı <= %5 olmalı.
 - **Rapor kontrolü (`verify.py`):** Raporda adı geçen veri kaynakları ve servisler araç kaydıyla karşılaştırılır.
   Hiçbir araç sonucunda yer almayan servis iddiaları ("cart'ta artış yok" gibi) işaretlenir.
+  Sınır: sayıların ve zaman iddialarının doğruluğu bu kontrolde yok.
 - **Kayıt:** Her çalıştırmanın tüm konuşması, araç çağrıları ve doğrulama sonucu `runs/` altına JSON olarak yazılır.
 
 Tasarım notları:

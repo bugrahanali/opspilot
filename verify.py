@@ -12,24 +12,29 @@ from tools.jaeger import JAEGER
 from tools.prometheus import error_rate
 
 ERROR_RATE_THRESHOLD = 0.05
-MIN_CALLS = 5
+# Arıza sürüyorsa %50 hata oranında 10 çağrının hepsinin başarılı olma ihtimali ~0,001.
+MIN_CALLS = 10
+MAX_WAIT_MINUTES = 10
 FLAG_PROPAGATION_SECONDS = 15
 
 
-def verify_fix(service: str, span_name: str, baseline_rate: float | None, wait_minutes: int = 3) -> dict:
-    """Aksiyondan sonra bekleyip hata oranını yalnızca aksiyon sonrası pencerede ölçer."""
+def verify_fix(service: str, span_name: str, baseline_rate: float | None) -> dict:
+    """Aksiyondan sonra yeterli çağrı birikene kadar bekler, oranı yalnızca aksiyon sonrası pencerede ölçer."""
     time.sleep(FLAG_PROPAGATION_SECONDS)
-    for remaining in range(wait_minutes, 0, -1):
-        print(f"[doğrulama] {remaining} dk kaldı...")
+    after = None
+    for minute in range(1, MAX_WAIT_MINUTES + 1):
         time.sleep(60)
+        after = error_rate(service, span_name, minutes=minute, step_minutes=1)
+        print(f"[doğrulama] {minute}. dk: {after['calls']} çağrı, {after['errors']} hata")
+        if after["calls"] >= MIN_CALLS:
+            break
 
-    after = error_rate(service, span_name, minutes=wait_minutes, step_minutes=1)
     if after["calls"] < MIN_CALLS:
-        verdict, reason = "belirsiz", f"yetersiz trafik ({after['calls']} çağrı < {MIN_CALLS})"
+        verdict, reason = "belirsiz", f"{MAX_WAIT_MINUTES} dk'da yetersiz trafik ({after['calls']} çağrı < {MIN_CALLS})"
     elif after["error_rate"] <= ERROR_RATE_THRESHOLD:
-        verdict, reason = "düzeldi", f"hata oranı {after['error_rate']} <= {ERROR_RATE_THRESHOLD}"
+        verdict, reason = "düzeldi", f"{after['calls']} çağrıda hata oranı {after['error_rate']} <= {ERROR_RATE_THRESHOLD}"
     else:
-        verdict, reason = "düzelmedi", f"hata oranı {after['error_rate']} > {ERROR_RATE_THRESHOLD}"
+        verdict, reason = "düzelmedi", f"{after['calls']} çağrıda hata oranı {after['error_rate']} > {ERROR_RATE_THRESHOLD}"
     return {"verdict": verdict, "reason": reason, "before": baseline_rate,
             "after": after["error_rate"], "calls_after": after["calls"], "errors_after": after["errors"]}
 
