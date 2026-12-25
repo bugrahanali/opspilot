@@ -67,6 +67,23 @@ def error_rate(service: str, span_name: str, minutes: int = 60, step_minutes: in
     }
 
 
+def latency(service: str, span_name: str, minutes: int = 10) -> dict:
+    """Bir span'in süre yüzdelikleri (p50, p95) ve çağrı sayısı, milisaniye cinsinden."""
+    bucket = (f'traces_span_metrics_duration_milliseconds_bucket'
+              f'{{service_name="{service}", span_name="{span_name}"}}')
+    out = {"service": service, "span": span_name, "window_minutes": minutes}
+    for q in (0.5, 0.95):
+        rows = _query(f"histogram_quantile({q}, sum by (le) (rate({bucket}[{minutes}m])))")
+        value = float(rows[0]["value"][1]) if rows else float("nan")
+        out[f"p{int(q * 100)}_ms"] = None if value != value else round(value)  # NaN: hiç çağrı yok
+    count = _query(f"sum(increase({bucket.replace('_bucket', '_count')}[{minutes}m]))")
+    out["calls"] = round(float(count[0]["value"][1])) if count else 0
+    if not out["calls"]:
+        from tools.jaeger import _empty_result_note  # ad doğrulaması Jaeger'daki servis/span listesine dayanıyor
+        out["note"] = _empty_result_note(service, span_name, minutes)
+    return out
+
+
 if __name__ == "__main__":
     import json
     print(json.dumps(error_rate("payment", "charge", minutes=60), indent=2, ensure_ascii=False))

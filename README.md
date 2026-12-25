@@ -30,6 +30,10 @@ görev ──> LLM ──> araç çağrısı ──> agent döngüsü ──> Ja
 | `error_rate` | Prometheus | Hata ne zaman başladı, ne kadar yaygın? |
 | `list_active_flags` | flagd | Son zamanlarda ne değişti? |
 | `disable_flag` | flagd | (aksiyon) Sorunlu flag'i kapat. İnsan onayı gerekir. |
+| `latency` | Prometheus | İstek ne kadar yavaş (p50, p95)? |
+| `time_breakdown` | Jaeger | Sürenin hangi serviste geçiyor (servis başına kendi süresi)? |
+| `container_stats` | Docker | Konteynerlerin CPU, bellek ve bellek sınırı ne durumda? |
+| `set_memory_limit` | Docker | (aksiyon) Bellek sınırını yükselt; sadece artırma, en fazla 4 kat / 256 MB. İnsan onayı gerekir. |
 
 ## Güvenlik ve doğrulama
 
@@ -37,7 +41,8 @@ görev ──> LLM ──> araç çağrısı ──> agent döngüsü ──> Ja
 - **İnsan onayı:** Sistemi değiştiren araçlar (`REQUIRES_APPROVAL`) çalışmadan önce terminalde onay ister.
   Reddedilirse model bunu araç sonucu olarak görür.
 - **Aksiyon doğrulaması (`verify.py`):** Aksiyondan sonra hata oranı yalnızca aksiyon sonrası pencerede yeniden ölçülür.
-  "Düzeldi" kararını model değil eşik verir: en az 10 çağrı birikene kadar (en fazla 10 dk) beklenir, hata oranı <= %5 olmalı.
+  "Düzeldi" kararını model değil eşik verir: en az 10 çağrı birikene kadar (en fazla 10 dk) beklenir; hata
+  senaryosunda hata oranı <= %5, yavaşlık senaryosunda p50 en az yarıya inmiş olmalı.
 - **Rapor kontrolü (`verify.py`):** Raporda adı geçen veri kaynakları ve servisler araç kaydıyla karşılaştırılır.
   Hiçbir araç sonucunda yer almayan servis iddiaları ("cart'ta artış yok" gibi) işaretlenir.
   Sınır: sayıların ve zaman iddialarının doğruluğu bu kontrolde yok.

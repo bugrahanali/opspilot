@@ -1,17 +1,23 @@
 """Modelden bağımsız ortak parçalar: araçlar, araç şemaları ve sistem talimatı."""
 from tools.jaeger import find_error_traces
+from tools.containers import container_stats, set_memory_limit
 from tools.flags import disable_flag, list_active_flags
-from tools.prometheus import error_rate
+from tools.jaeger import time_breakdown
+from tools.prometheus import error_rate, latency
 
 TOOLS = {
     "find_error_traces": find_error_traces,
     "error_rate": error_rate,
     "list_active_flags": list_active_flags,
     "disable_flag": disable_flag,
+    "latency": latency,
+    "time_breakdown": time_breakdown,
+    "container_stats": container_stats,
+    "set_memory_limit": set_memory_limit,
 }
 
 # Sistemi değiştiren araçlar: çalışmadan önce insan onayı gerekir.
-REQUIRES_APPROVAL = {"disable_flag"}
+REQUIRES_APPROVAL = {"disable_flag", "set_memory_limit"}
 
 TOOL_SPECS = [
     {
@@ -60,6 +66,53 @@ TOOL_SPECS = [
             "required": ["flag_name"],
         },
     },
+    {
+        "name": "latency",
+        "description": "Prometheus'tan bir servis+span için son N dakikadaki p50 ve p95 süreleri (ms) ve çağrı sayısı. "
+                       "'Ne kadar yavaş' sorusu için.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "service": {"type": "string"},
+                "span_name": {"type": "string", "description": "Örn. oteldemo.CheckoutService/PlaceOrder"},
+                "minutes": {"type": "integer"},
+            },
+            "required": ["service", "span_name", "minutes"],
+        },
+    },
+    {
+        "name": "time_breakdown",
+        "description": "Jaeger trace'lerinden bir isteğin süresinin hangi serviste geçtiğini bulur: servis başına ortalama "
+                       "'kendi süresi' (çocuk çağrıları beklemek hariç). 'Yavaşlık nerede' sorusu için.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "service": {"type": "string"},
+                "operation": {"type": "string"},
+                "minutes": {"type": "integer"},
+            },
+            "required": ["service", "operation", "minutes"],
+        },
+    },
+    {
+        "name": "container_stats",
+        "description": "Konteynerlerin anlık CPU ve bellek kullanımı ve bellek sınırı. service verilirse o servisin "
+                       "çalışma zamanı bellek ayarları da döner; boş bırakılırsa belleği sınırına en yakın 8 konteyner.",
+        "parameters": {
+            "type": "object",
+            "properties": {"service": {"type": ["string", "null"]}},
+        },
+    },
+    {
+        "name": "set_memory_limit",
+        "description": "Bir servisin konteyner bellek sınırını yükseltir ve servisi yeniden başlatır. Sistemi değiştirir, "
+                       "insan onayı istenir. Sadece artırma; en fazla mevcut sınırın 4 katı ve 256 MB.",
+        "parameters": {
+            "type": "object",
+            "properties": {"service": {"type": "string"}, "memory_mb": {"type": "integer"}},
+            "required": ["service", "memory_mb"],
+        },
+    },
 ]
 
 SYSTEM = """Sen bir IT olay inceleme asistanısın. Araçlarla kanıt topla, tahmin yürütme.
@@ -68,6 +121,8 @@ Kurallar:
 - Az veriyle kesin konuşma; sayıları "N denemede M hata" diye ver.
 - Hatanın başladığı servisi bul, yukarı taşıyan servisleri kök neden sanma.
 - Sadece gerçekten çağırdığın araçların sonuçlarından bahset.
-- Teşhisten sonra son değişiklikleri kontrol et. Bir flag sorunla ilişkiliyse raporu yazmadan önce disable_flag aracını
-  çağır. Onayı kod insandan ister; sen metinde onay isteme. İnsan reddederse ısrar etme, raporda belirt.
+- Önce sorunun türünü belirle: hata mı, yavaşlık mı? Hata için find_error_traces/error_rate, yavaşlık için
+  latency/time_breakdown kullan. Kaynağı bulunca o servisin kaynak kullanımına ve son değişikliklere bak.
+- Bir düzeltme gerekiyorsa raporu yazmadan önce ilgili aksiyon aracını çağır (disable_flag, set_memory_limit).
+  Onayı kod insandan ister; sen metinde onay isteme. İnsan reddederse ısrar etme, raporda belirt.
 Bitince Türkçe rapor yaz, üç başlık: Ne / Kanıt / Ne değil. Kısa tut."""

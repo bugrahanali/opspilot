@@ -6,11 +6,11 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import BadRequestError, OpenAI
 
 from tools.execute import call_tool
 from tools.specs import REQUIRES_APPROVAL, SYSTEM, TOOL_SPECS
-from verify import check_report, verify_fix
+from verify import check_report, verify_error_fix, verify_latency_fix
 
 load_dotenv()
 client = OpenAI(api_key=os.environ["GROQ_API_KEY"], base_url="https://api.groq.com/openai/v1")
@@ -31,7 +31,13 @@ def _save_transcript(run: dict) -> Path:
 
 def investigate(task: str, messages: list, tool_log: list) -> str:
     for step in range(1, MAX_STEPS + 1):
-        resp = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS_SCHEMA)
+        try:
+            resp = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS_SCHEMA)
+        except BadRequestError as e:
+            # Groq şemaya uymayan araç çağrısını sunucuda reddediyor; modele hatayı söyleyip bir kez daha dene.
+            print(f"[adım {step}] geçersiz araç çağrısı, tekrar deneniyor: {str(e)[:150]}")
+            messages.append({"role": "user", "content": f"Son araç çağrın şemaya uymadı: {e}. Düzeltip tekrar dene."})
+            resp = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS_SCHEMA)
         msg = resp.choices[0].message
         messages.append(msg)
 
@@ -51,11 +57,22 @@ def investigate(task: str, messages: list, tool_log: list) -> str:
     return "Adım sınırına ulaşıldı, rapor yazılamadı."
 
 
-def _fix_target(tool_log: list) -> tuple[str, str, float | None] | None:
-    """Doğrulanacak servis/span: agent'ın en son ölçtüğü error_rate."""
-    for t in reversed(tool_log):
-        if t["name"] == "error_rate":
-            return t["args"]["service"], t["args"]["span_name"], t["result"].get("error_rate")
+def _last_call(tool_log: list, name: str) -> dict | None:
+    return next((t for t in reversed(tool_log) if t["name"] == name and "error" not in t["result"]), None)
+
+
+def _verify(action: str, tool_log: list) -> dict | None:
+    """Aksiyonu, agent'ın aksiyondan önce ölçtüğü değerle karşılaştırarak doğrular."""
+    if action == "disable_flag":
+        before = _last_call(tool_log, "error_rate")
+        if before:
+            return verify_error_fix(before["args"]["service"], before["args"]["span_name"],
+                                    before["result"].get("error_rate"))
+    if action == "set_memory_limit":
+        before = _last_call(tool_log, "latency")
+        if before:
+            return verify_latency_fix(before["args"]["service"], before["args"]["span_name"],
+                                      before["result"].get("p50_ms"))
     return None
 
 
@@ -70,16 +87,14 @@ def run(task: str) -> dict:
                                 else "desteksiz iddialar:\n  - " + "\n  - ".join(problems)))
 
     verification = None
-    applied = [t for t in tool_log if t["name"] in REQUIRES_APPROVAL and "now" in t["result"]]
+    applied = [t for t in tool_log if t["name"] in REQUIRES_APPROVAL
+               and not t["result"].get("rejected") and "error" not in t["result"]]
     if applied:
-        target = _fix_target(tool_log)
-        if target:
-            service, span, before = target
-            print(f"[doğrulama] {service}/{span} aksiyon sonrası ölçülüyor (önce: {before})")
-            verification = verify_fix(service, span, before)
-            print(f"[doğrulama] {verification['verdict']}: {verification['reason']}")
-        else:
-            print("[doğrulama] yapılamadı: agent hiç hata oranı ölçmedi, karşılaştıracak değer yok")
+        action = applied[-1]["name"]
+        print(f"[doğrulama] {action} sonrası ölçülüyor...")
+        verification = _verify(action, tool_log)
+        print(f"[doğrulama] {verification['verdict']}: {verification['reason']}" if verification else
+              "[doğrulama] yapılamadı: agent aksiyondan önce karşılaştırılacak bir ölçüm yapmadı")
 
     result = {"model": MODEL, "task": task, "report": report, "tool_log": tool_log,
               "report_problems": problems, "verification": verification, "messages": messages}

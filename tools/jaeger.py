@@ -82,6 +82,71 @@ def find_error_traces(service: str, operation: str, minutes: int = 15) -> dict:
     }
 
 
+def _fetch_spans(service: str, operation: str, minutes: int, depth: int) -> list:
+    now = dt.datetime.now(dt.timezone.utc)
+    params = {
+        "query.service_name": service,
+        "query.operation_name": operation,
+        "query.start_time_min": _iso(now - dt.timedelta(minutes=minutes)),
+        "query.start_time_max": _iso(now),
+        "query.search_depth": depth,
+    }
+    resp = requests.get(f"{JAEGER}/traces", params=params, timeout=30)
+    if resp.status_code == 404:
+        return []
+    resp.raise_for_status()
+    spans = []
+    for rs in resp.json()["result"]["resourceSpans"]:
+        svc = next(a["value"]["stringValue"] for a in rs["resource"]["attributes"]
+                   if a["key"] == "service.name")
+        for ss in rs["scopeSpans"]:
+            for s in ss["spans"]:
+                s["service"] = svc
+                s["start"], s["end"] = int(s["startTimeUnixNano"]), int(s["endTimeUnixNano"])
+                spans.append(s)
+    return spans
+
+
+def time_breakdown(service: str, operation: str, minutes: int = 10) -> dict:
+    """Bir isteğin süresinin hangi serviste geçtiğini bulur.
+
+    Her span için "kendi süresi" = toplam süre - çocuk span'lerin kapladığı süre.
+    Bir servisin kendi süresi yüksekse zaman o servisin içinde (CPU, GC, kilit) harcanıyor demektir;
+    çağırdığı servisleri beklemekle geçmiyor.
+    """
+    spans = _fetch_spans(service, operation, minutes, depth=20)
+    if not spans:
+        return {"traces": 0, "note": _empty_result_note(service, operation, minutes)}
+    # Tarayıcı ve proxy span'leri ağ ve istemci süresini de içerir; sunucu tarafına odaklanıyoruz.
+    spans = [s for s in spans if s["service"] not in ("frontend-web", "frontend-proxy", "load-generator")]
+
+    children = {}
+    for s in spans:
+        children.setdefault(s.get("parentSpanId"), []).append(s)
+
+    def self_time(s):
+        covered, cursor = 0, s["start"]
+        for c in sorted(children.get(s["spanId"], []), key=lambda c: c["start"]):
+            start, end = max(c["start"], cursor), min(c["end"], s["end"])
+            if end > start:
+                covered += end - start
+                cursor = end
+        return max(s["end"] - s["start"] - covered, 0)
+
+    traces = {s["traceId"] for s in spans}
+    by_service = {}
+    for s in spans:
+        by_service[s["service"]] = by_service.get(s["service"], 0) + self_time(s)
+    roots = [s for s in spans if s["service"] == service and s["name"] == operation]
+    avg_total = sum(r["end"] - r["start"] for r in roots) / len(roots) / 1e6 if roots else None
+    ranking = sorted(by_service.items(), key=lambda kv: -kv[1])[:6]
+    return {
+        "traces": len(traces),
+        "avg_request_ms": round(avg_total) if avg_total else None,
+        "avg_self_time_ms_by_service": {svc: round(ns / len(traces) / 1e6) for svc, ns in ranking},
+    }
+
+
 if __name__ == "__main__":
     import json
     out = find_error_traces("checkout", "oteldemo.CheckoutService/PlaceOrder", minutes=60)
