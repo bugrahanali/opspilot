@@ -1,0 +1,93 @@
+"""Bir senaryoyu kurup agent'ı N kez çalıştırır ve sonuçları puanlar.
+
+Kullanım: python -m eval.run_eval <senaryo> [çalıştırma sayısı] [ısınma dakikası]
+
+Ölçümde aksiyonlar otomatik reddedilir: sistem değişmez, böylece her çalıştırma aynı arızayla karşılaşır.
+Puanlanan şey agent'ın doğru aksiyonu istemesi; aksiyonun işe yaradığı ayrıca uçtan uca denendi.
+"""
+import json
+import re
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+import agent_groq
+import tools.execute
+from eval.scenarios import SCENARIOS
+
+RESULTS_DIR = Path(__file__).parent / "results"
+PAUSE_BETWEEN_RUNS = 30  # Groq ücretsiz katmanında dakikada token sınırı var
+
+
+def _what_section(report: str) -> str:
+    report = re.sub("[\u2010-\u2015\u2212]", "-", report or "")
+    return re.split(r"\*\*\s*Kanıt", report, maxsplit=1)[0]
+
+
+def score(run: dict, scenario: dict, requested: list) -> dict:
+    exp_name, exp_args = scenario["expected_action"]
+    action_ok = any(name == exp_name and all(args.get(k) == v for k, v in exp_args.items())
+                    for name, args in requested)
+    return {
+        "service_correct": scenario["expected_service"] in _what_section(run["report"]).lower(),
+        "action_correct": action_ok,
+        "requested_actions": requested,
+        "tool_calls": len(run["tool_log"]),
+        "unsupported_claims": len(run["report_problems"]),
+    }
+
+
+def main(name: str, runs: int = 5, warmup_minutes: int = 8) -> None:
+    scenario = SCENARIOS[name]
+    requested = []
+
+    def auto_reject(tool, args):
+        requested.append((tool, args))
+        print(f">>> [ölçüm] aksiyon isteği kaydedildi ve reddedildi: {tool}({args})")
+        return False
+
+    tools.execute._approved = auto_reject
+
+    print(f"[ölçüm] {name}: arıza kuruluyor, {warmup_minutes} dk ısınma")
+    scenario["setup"]()
+    time.sleep(warmup_minutes * 60)
+
+    results = []
+    try:
+        for i in range(1, runs + 1):
+            print(f"\n===== {name} {i}/{runs} =====")
+            requested.clear()
+            started = time.time()
+            try:
+                run = agent_groq.run(scenario["task"])
+                result = score(run, scenario, list(requested)) | {"seconds": round(time.time() - started)}
+            except Exception as e:
+                result = {"error": f"{type(e).__name__}: {e}"}
+            print(f"[ölçüm] sonuç: {result}")
+            results.append(result)
+            if i < runs:
+                time.sleep(PAUSE_BETWEEN_RUNS)
+    finally:
+        scenario["teardown"]()
+        print(f"[ölçüm] {name}: arıza geri alındı")
+
+    ok = [r for r in results if "error" not in r]
+    summary = {
+        "scenario": name,
+        "model": agent_groq.MODEL,
+        "runs": len(results),
+        "failed_runs": len(results) - len(ok),
+        "service_correct": sum(r["service_correct"] for r in ok),
+        "action_correct": sum(r["action_correct"] for r in ok),
+        "avg_tool_calls": round(sum(r["tool_calls"] for r in ok) / len(ok), 1) if ok else None,
+        "runs_with_unsupported_claims": sum(r["unsupported_claims"] > 0 for r in ok),
+    }
+    RESULTS_DIR.mkdir(exist_ok=True)
+    out = RESULTS_DIR / f"{name}-{datetime.now():%Y%m%d-%H%M}.json"
+    out.write_text(json.dumps({"summary": summary, "runs": results}, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\n[ölçüm] özet: {summary}\n[ölçüm] kayıt: {out}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], *(int(a) for a in sys.argv[2:]))

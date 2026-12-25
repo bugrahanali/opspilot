@@ -64,6 +64,12 @@ def set_memory_limit(service: str, memory_mb: int) -> dict:
     if memory_mb > min(MAX_MEMORY_MB, current * MAX_INCREASE_FACTOR):
         return {"error": f"En fazla {min(MAX_MEMORY_MB, current * MAX_INCREASE_FACTOR)} MB'a çıkarılabilir."}
 
+    apply_memory_limit(service, memory_mb)
+    return {"service": service, "previous_limit_mb": current, "new_limit_mb": _limit_mb(service)}
+
+
+def apply_memory_limit(service: str, memory_mb: int) -> None:
+    """Sınırı kontrolsüz uygular; agent'a verilmez (deney kurulumu ve set_memory_limit kullanır)."""
     override = yaml.safe_load(OVERRIDE_FILE.read_text(encoding="utf-8")) if OVERRIDE_FILE.exists() else None
     override = override or {"services": {}}
     override["services"].setdefault(service, {})["deploy"] = {"resources": {"limits": {"memory": f"{memory_mb}M"}}}
@@ -75,4 +81,3 @@ def set_memory_limit(service: str, memory_mb: int) -> dict:
         cmd += ["-f", f]
     cmd += ["up", "--detach", "--no-deps", service]
     subprocess.run(["docker", *cmd], cwd=DEMO_DIR, capture_output=True, text=True, check=True, timeout=300)
-    return {"service": service, "previous_limit_mb": current, "new_limit_mb": _limit_mb(service)}
