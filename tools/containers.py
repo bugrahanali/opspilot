@@ -43,9 +43,15 @@ def container_stats(service: str | None = None) -> dict:
         if not rows:
             return {"error": f"'{service}' adında çalışan konteyner yok."}
         env = _docker("inspect", service, "--format", "{{range .Config.Env}}{{println .}}{{end}}")
-        rows[0]["runtime_memory_settings"] = [e for e in env.splitlines() if e.startswith(("GOMEMLIMIT", "GOGC",
-                                                                                          "JAVA_OPTS", "NODE_OPTIONS"))]
-        return rows[0]
+        row = rows[0]
+        row["runtime_memory_settings"] = [e for e in env.splitlines() if e.startswith(("GOMEMLIMIT", "GOGC",
+                                                                                     "JAVA_OPTS", "NODE_OPTIONS"))]
+        # Go, GOMEMLIMIT'e yaklaşınca çöp toplayıcıyı sık çalıştırır; konteyner sınırından önce bu sınır belirleyicidir.
+        gomem = next((e.split("=", 1)[1] for e in row["runtime_memory_settings"] if e.startswith("GOMEMLIMIT=")), None)
+        if gomem:
+            row["runtime_memory_limit_mib"] = round(_to_mib(gomem), 1)
+            row["memory_percent_of_runtime_limit"] = round(100 * row["memory_mib"] / row["runtime_memory_limit_mib"], 1)
+        return row
     rows.sort(key=lambda r: -r["memory_percent_of_limit"])
     return {"containers": rows[:8]}
 

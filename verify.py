@@ -66,15 +66,14 @@ def check_report(report: str, tool_log: list[dict]) -> list[str]:
     problems = []
 
     sources = {
-        "Prometheus": "error_rate",
-        "Jaeger": "find_error_traces",
-        "trace": "find_error_traces",
-        "flag": "list_active_flags",
+        "Prometheus": {"error_rate", "latency"},
+        "Jaeger": {"find_error_traces", "time_breakdown"},
+        "trace": {"find_error_traces", "time_breakdown"},
+        "flag": {"list_active_flags", "disable_flag"},
     }
-    for word, tool in sources.items():
-        if re.search(word, report, re.IGNORECASE) and tool not in called and not (
-                word == "flag" and "disable_flag" in called):
-            problems.append(f"Raporda '{word}' geçiyor ama {tool} hiç çağrılmadı.")
+    for word, tools in sources.items():
+        if re.search(word, report, re.IGNORECASE) and not tools & called:
+            problems.append(f"Raporda '{word}' geçiyor ama {' / '.join(sorted(tools))} hiç çağrılmadı.")
 
     services = requests.get(f"{JAEGER}/services", timeout=10).json()["services"]
     for svc in services:

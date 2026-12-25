@@ -30,6 +30,7 @@ def _save_transcript(run: dict) -> Path:
 
 
 def investigate(task: str, messages: list, tool_log: list) -> str:
+    nudged = False
     for step in range(1, MAX_STEPS + 1):
         try:
             resp = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS_SCHEMA)
@@ -42,6 +43,15 @@ def investigate(task: str, messages: list, tool_log: list) -> str:
         messages.append(msg)
 
         if not msg.tool_calls:
+            # Model aksiyonu metinde yazıp aracı çağırmadıysa bir kez hatırlat.
+            named = [a for a in REQUIRES_APPROVAL if a in (msg.content or "")]
+            called = {t["name"] for t in tool_log}
+            if named and not called & REQUIRES_APPROVAL and not nudged:
+                nudged = True
+                print(f"[adım {step}] rapor {named[0]} öneriyor ama araç çağrılmadı; agent'a hatırlatılıyor")
+                messages.append({"role": "user", "content": f"Raporda {named[0]} öneriyorsun ama aracı çağırmadın. "
+                                 "Aksiyon gerekiyorsa aracı şimdi çağır (onayı kod ister), gerekmiyorsa nedenini yaz."})
+                continue
             return msg.content
 
         for call in msg.tool_calls:
