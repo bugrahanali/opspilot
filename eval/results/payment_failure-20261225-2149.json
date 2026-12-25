@@ -1,0 +1,180 @@
+{
+  "summaries": [
+    {
+      "scenario": "payment_failure",
+      "model": "openai/gpt-oss-120b",
+      "runs": 5,
+      "failed_runs": 0,
+      "service_correct": 5,
+      "action_correct": 5,
+      "avg_tool_calls": 4.4,
+      "runs_with_unsupported_claims": 1
+    },
+    {
+      "scenario": "payment_failure",
+      "model": "openai/gpt-oss-20b",
+      "runs": 5,
+      "failed_runs": 0,
+      "service_correct": 5,
+      "action_correct": 5,
+      "avg_tool_calls": 5.4,
+      "runs_with_unsupported_claims": 2
+    }
+  ],
+  "runs": {
+    "openai/gpt-oss-120b": [
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 4,
+        "unsupported_claims": 0,
+        "seconds": 5
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 5,
+        "unsupported_claims": 2,
+        "seconds": 4
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 4,
+        "unsupported_claims": 0,
+        "seconds": 5
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 4,
+        "unsupported_claims": 0,
+        "seconds": 4
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 5,
+        "unsupported_claims": 0,
+        "seconds": 8
+      }
+    ],
+    "openai/gpt-oss-20b": [
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 4,
+        "unsupported_claims": 2,
+        "seconds": 7
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 6,
+        "unsupported_claims": 0,
+        "seconds": 79
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 6,
+        "unsupported_claims": 0,
+        "seconds": 51
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 4,
+        "unsupported_claims": 0,
+        "seconds": 3
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 7,
+        "unsupported_claims": 2,
+        "seconds": 6
+      }
+    ]
+  }
+}
