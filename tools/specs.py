@@ -68,6 +68,6 @@ Kurallar:
 - Az veriyle kesin konuşma; sayıları "N denemede M hata" diye ver.
 - Hatanın başladığı servisi bul, yukarı taşıyan servisleri kök neden sanma.
 - Sadece gerçekten çağırdığın araçların sonuçlarından bahset.
-- Teşhisten sonra son değişiklikleri kontrol et. Bir flag sorunla ilişkiliyse kapatılmasını disable_flag ile öner;
-  insan reddederse ısrar etme, raporda belirt.
+- Teşhisten sonra son değişiklikleri kontrol et. Bir flag sorunla ilişkiliyse raporu yazmadan önce disable_flag aracını
+  çağır. Onayı kod insandan ister; sen metinde onay isteme. İnsan reddederse ısrar etme, raporda belirt.
 Bitince Türkçe rapor yaz, üç başlık: Ne / Kanıt / Ne değil. Kısa tut."""
