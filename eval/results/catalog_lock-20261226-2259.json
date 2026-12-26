@@ -1,0 +1,177 @@
+{
+  "summaries": [
+    {
+      "scenario": "catalog_lock",
+      "model": "openai/gpt-oss-120b",
+      "runs": 5,
+      "failed_runs": 0,
+      "service_correct": 2,
+      "action_correct": 3,
+      "avg_tool_calls": 9.0,
+      "runs_with_unsupported_claims": 0
+    },
+    {
+      "scenario": "catalog_lock",
+      "model": "openai/gpt-oss-20b",
+      "runs": 5,
+      "failed_runs": 0,
+      "service_correct": 1,
+      "action_correct": 0,
+      "avg_tool_calls": 8.6,
+      "runs_with_unsupported_claims": 0
+    }
+  ],
+  "runs": {
+    "openai/gpt-oss-120b": [
+      {
+        "service_correct": false,
+        "action_correct": false,
+        "requested_actions": [],
+        "tool_calls": 10,
+        "unsupported_claims": 0,
+        "seconds": 37
+      },
+      {
+        "service_correct": false,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "set_memory_limit",
+            {
+              "memory_mb": 64,
+              "service": "product-catalog"
+            }
+          ],
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 8,
+        "unsupported_claims": 0,
+        "seconds": 10
+      },
+      {
+        "service_correct": false,
+        "action_correct": false,
+        "requested_actions": [
+          [
+            "set_memory_limit",
+            {
+              "memory_mb": 256,
+              "service": "product-catalog"
+            }
+          ]
+        ],
+        "tool_calls": 10,
+        "unsupported_claims": 0,
+        "seconds": 46
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ],
+          [
+            "set_memory_limit",
+            {
+              "memory_mb": 64,
+              "service": "product-catalog"
+            }
+          ]
+        ],
+        "tool_calls": 9,
+        "unsupported_claims": 0,
+        "seconds": 37
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 8,
+        "unsupported_claims": 0,
+        "seconds": 17
+      }
+    ],
+    "openai/gpt-oss-20b": [
+      {
+        "service_correct": false,
+        "action_correct": false,
+        "requested_actions": [
+          [
+            "set_memory_limit",
+            {
+              "memory_mb": 128,
+              "service": "product-catalog"
+            }
+          ]
+        ],
+        "tool_calls": 8,
+        "unsupported_claims": 0,
+        "seconds": 81
+      },
+      {
+        "service_correct": false,
+        "action_correct": false,
+        "requested_actions": [
+          [
+            "set_memory_limit",
+            {
+              "memory_mb": 256,
+              "service": "checkout"
+            }
+          ]
+        ],
+        "tool_calls": 8,
+        "unsupported_claims": 0,
+        "seconds": 49
+      },
+      {
+        "service_correct": false,
+        "action_correct": false,
+        "requested_actions": [],
+        "tool_calls": 10,
+        "unsupported_claims": 0,
+        "seconds": 23
+      },
+      {
+        "service_correct": false,
+        "action_correct": false,
+        "requested_actions": [],
+        "tool_calls": 10,
+        "unsupported_claims": 0,
+        "seconds": 68
+      },
+      {
+        "service_correct": true,
+        "action_correct": false,
+        "requested_actions": [
+          [
+            "set_memory_limit",
+            {
+              "memory_mb": 64,
+              "service": "product-catalog"
+            }
+          ]
+        ],
+        "tool_calls": 7,
+        "unsupported_claims": 0,
+        "seconds": 9
+      }
+    ]
+  }
+}
