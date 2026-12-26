@@ -16,7 +16,7 @@ load_dotenv()
 client = OpenAI(api_key=os.environ["GROQ_API_KEY"], base_url="https://api.groq.com/openai/v1",
                 max_retries=6)  # dakikalık token sınırına takılınca bekleyip tekrar dener
 MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-MAX_STEPS = 10
+MAX_STEPS = 15
 
 TOOLS_SCHEMA = [{"type": "function", "function": spec} for spec in TOOL_SPECS]
 RUNS_DIR = Path(__file__).parent / "runs"
