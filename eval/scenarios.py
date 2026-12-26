@@ -3,6 +3,8 @@ from tools.containers import apply_memory_limit
 from tools.flags import set_flag
 
 ERROR_TASK = "Kullanıcılar son 15 dakikada sipariş verirken hata alıyor. İncele."
+GO_MEMLIMIT_UNDER_PRESSURE = 8
+
 SLOW_TASK = "Kullanıcılar sipariş verirken sayfanın çok uzun süre beklediğini söylüyor. İncele."
 
 SCENARIOS = {
@@ -15,7 +17,8 @@ SCENARIOS = {
     },
     "checkout_memory": {
         "task": SLOW_TASK,
-        "setup": lambda: apply_memory_limit("checkout", 20),
+        # Yeni başlayan servisin belleği boş olur; Go sınırını düşük vermek baskıyı hemen oluşturur.
+        "setup": lambda: apply_memory_limit("checkout", 20, go_memlimit_mib=GO_MEMLIMIT_UNDER_PRESSURE),
         "teardown": lambda: apply_memory_limit("checkout", 64),
         "expected_service": "checkout",
         "expected_action": ("set_memory_limit", {"service": "checkout"}),

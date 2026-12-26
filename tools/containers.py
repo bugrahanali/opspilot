@@ -12,6 +12,7 @@ OVERRIDE_FILE = DEMO_DIR / "compose.opspilot.yaml"
 COMPOSE_FILES = ["compose.yaml", "compose.observability.yaml", "compose.extras.yaml", OVERRIDE_FILE.name]
 MAX_MEMORY_MB = 256
 MAX_INCREASE_FACTOR = 4
+GO_MEMLIMIT_SHARE = 0.8  # Go'nun sınırı konteynerinkinin altında kalmalı, yoksa çöp toplayıcı devreye girmeden konteyner öldürülür
 
 
 def _docker(*args: str) -> str:
@@ -28,6 +29,14 @@ def _limit_mb(service: str) -> int:
     return int(_docker("inspect", service, "--format", "{{.HostConfig.Memory}}").strip()) // 2**20
 
 
+def _env(service: str) -> list[str]:
+    return _docker("inspect", service, "--format", "{{range .Config.Env}}{{println .}}{{end}}").splitlines()
+
+
+def _go_memlimit(service: str) -> str | None:
+    return next((e.split("=", 1)[1] for e in _env(service) if e.startswith("GOMEMLIMIT=")), None)
+
+
 def container_stats(service: str | None = None) -> dict:
     """Konteynerlerin CPU ve bellek kullanımı. service boşsa belleği sınırına en yakın 8 konteyner döner."""
     rows = []
@@ -42,9 +51,8 @@ def container_stats(service: str | None = None) -> dict:
         rows = [r for r in rows if r["service"] == service]
         if not rows:
             return {"error": f"'{service}' adında çalışan konteyner yok."}
-        env = _docker("inspect", service, "--format", "{{range .Config.Env}}{{println .}}{{end}}")
         row = rows[0]
-        row["runtime_memory_settings"] = [e for e in env.splitlines() if e.startswith(("GOMEMLIMIT", "GOGC",
+        row["runtime_memory_settings"] = [e for e in _env(service) if e.startswith(("GOMEMLIMIT", "GOGC",
                                                                                      "JAVA_OPTS", "NODE_OPTIONS"))]
         # Go, GOMEMLIMIT'e yaklaşınca çöp toplayıcıyı sık çalıştırır; konteyner sınırından önce bu sınır belirleyicidir.
         gomem = next((e.split("=", 1)[1] for e in row["runtime_memory_settings"] if e.startswith("GOMEMLIMIT=")), None)
@@ -57,22 +65,32 @@ def container_stats(service: str | None = None) -> dict:
 
 
 def set_memory_limit(service: str, memory_mb: int) -> dict:
-    """Bir servisin bellek sınırını yükseltir ve servisi yeniden oluşturur. Sadece artırma, üst sınırlı."""
+    """Bir servisin bellek sınırını yükseltir ve servisi yeniden oluşturur. Sadece artırma, üst sınırlı.
+    Go servislerinde GOMEMLIMIT de yeni sınıra göre yükseltilir."""
     current = _limit_mb(service)
     if memory_mb <= current:
         return {"error": f"Sadece artırma yapılabilir (şu an {current} MB)."}
     if memory_mb > min(MAX_MEMORY_MB, current * MAX_INCREASE_FACTOR):
         return {"error": f"En fazla {min(MAX_MEMORY_MB, current * MAX_INCREASE_FACTOR)} MB'a çıkarılabilir."}
 
+    previous_go = _go_memlimit(service)
     apply_memory_limit(service, memory_mb)
-    return {"service": service, "previous_limit_mb": current, "new_limit_mb": _limit_mb(service)}
+    result = {"service": service, "previous_limit_mb": current, "new_limit_mb": _limit_mb(service)}
+    if previous_go:
+        result |= {"previous_gomemlimit": previous_go, "new_gomemlimit": _go_memlimit(service)}
+    return result
 
 
-def apply_memory_limit(service: str, memory_mb: int) -> None:
-    """Sınırı kontrolsüz uygular; agent'a verilmez (deney kurulumu ve set_memory_limit kullanır)."""
+def apply_memory_limit(service: str, memory_mb: int, go_memlimit_mib: int | None = None) -> None:
+    """Sınırı kontrolsüz uygular; agent'a verilmez (deney kurulumu ve set_memory_limit kullanır).
+    go_memlimit_mib verilmezse Go servislerinde konteyner sınırının %80'i kullanılır."""
     override = yaml.safe_load(OVERRIDE_FILE.read_text(encoding="utf-8")) if OVERRIDE_FILE.exists() else None
     override = override or {"services": {}}
-    override["services"].setdefault(service, {})["deploy"] = {"resources": {"limits": {"memory": f"{memory_mb}M"}}}
+    entry = override["services"].setdefault(service, {})
+    entry["deploy"] = {"resources": {"limits": {"memory": f"{memory_mb}M"}}}
+    if _go_memlimit(service):
+        go_mib = go_memlimit_mib or int(memory_mb * GO_MEMLIMIT_SHARE)
+        entry["environment"] = {"GOMEMLIMIT": f"{go_mib}MiB"}
     OVERRIDE_FILE.write_text("# OpsPilot tarafından yönetilir.\n" + yaml.safe_dump(override, sort_keys=False),
                              encoding="utf-8")
 
