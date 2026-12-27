@@ -1,8 +1,11 @@
-"""Konteyner araçları: kaynak kullanımı okuma ve bellek sınırı yükseltme (Docker CLI üzerinden)."""
+"""Konteyner araçları: kaynak kullanımı ve çalışma durumu okuma, bellek sınırı yükseltme, duran servisi başlatma
+(Docker CLI üzerinden)."""
+import datetime as dt
 import json
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 
 import yaml
@@ -10,6 +13,8 @@ import yaml
 DEMO_DIR = Path(os.getenv("OTEL_DEMO_DIR", Path.home() / "Desktop" / "opentelemetry-demo"))
 OVERRIDE_FILE = DEMO_DIR / "compose.opspilot.yaml"
 COMPOSE_FILES = ["compose.yaml", "compose.observability.yaml", "compose.extras.yaml", OVERRIDE_FILE.name]
+PROJECT = "opentelemetry-demo"
+START_TIMEOUT_SECONDS = 60
 MAX_MEMORY_MB = 256
 MAX_INCREASE_FACTOR = 4
 GO_MEMLIMIT_SHARE = 0.8  # Go'nun sınırı konteynerinkinin altında kalmalı, yoksa çöp toplayıcı devreye girmeden konteyner öldürülür
@@ -62,6 +67,49 @@ def container_stats(service: str | None = None) -> dict:
         return row
     rows.sort(key=lambda r: -r["memory_percent_of_limit"])
     return {"containers": rows[:8]}
+
+
+def _container_states() -> dict[str, dict]:
+    ids = _docker("ps", "--all", "--quiet", "--filter", f"label=com.docker.compose.project={PROJECT}").split()
+    containers = json.loads(_docker("inspect", *ids)) if ids else []
+    return {c["Config"]["Labels"]["com.docker.compose.service"]: c for c in containers}
+
+
+def _local_time(docker_time: str) -> str:
+    utc = dt.datetime.fromisoformat(docker_time[:19]).replace(tzinfo=dt.timezone.utc)
+    return utc.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def list_stopped_services() -> dict:
+    """Çalışmayan servisler. Duran servis trace ve metrik üretmediği için diğer araçlarda görünmez."""
+    states = _container_states()
+    stopped = [{"service": name, "status": c["State"]["Status"], "exit_code": c["State"]["ExitCode"],
+                "stopped_at": _local_time(c["State"]["FinishedAt"])}
+               for name, c in sorted(states.items()) if c["State"]["Status"] != "running"]
+    return {"total_services": len(states), "stopped_services": stopped}
+
+
+def start_service(service: str) -> dict:
+    """Durmuş bir servisi başlatır ve sağlık kontrolünü bekler. Sadece demo projesindeki servislerde çalışır."""
+    container = _container_states().get(service)
+    if container is None:
+        return {"error": f"'{service}' adında bir servis yok."}
+    if container["State"]["Status"] != "exited":
+        return {"error": f"'{service}' durmuş değil (durum: {container['State']['Status']})."}
+
+    _docker("start", container["Id"])
+    deadline = time.time() + START_TIMEOUT_SECONDS
+    while True:
+        state = _container_states()[service]["State"]
+        health = state.get("Health", {}).get("Status")
+        if health != "starting" or time.time() > deadline:
+            return {"service": service, "status": state["Status"], "health": health}
+        time.sleep(2)
+
+
+def stop_service(service: str) -> None:
+    """Deney kurulumu için; agent'a verilmez."""
+    _docker("stop", "--time", "3", _container_states()[service]["Id"])
 
 
 def set_memory_limit(service: str, memory_mb: int) -> dict:

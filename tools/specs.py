@@ -1,6 +1,6 @@
 """Modelden bağımsız ortak parçalar: araçlar, araç şemaları ve sistem talimatı."""
 from tools.jaeger import find_error_traces
-from tools.containers import container_stats, set_memory_limit
+from tools.containers import container_stats, list_stopped_services, set_memory_limit, start_service
 from tools.flags import disable_flag, list_active_flags
 from tools.jaeger import time_breakdown
 from tools.prometheus import error_rate, latency
@@ -14,10 +14,12 @@ TOOLS = {
     "time_breakdown": time_breakdown,
     "container_stats": container_stats,
     "set_memory_limit": set_memory_limit,
+    "list_stopped_services": list_stopped_services,
+    "start_service": start_service,
 }
 
 # Sistemi değiştiren araçlar: çalışmadan önce insan onayı gerekir.
-REQUIRES_APPROVAL = {"disable_flag", "set_memory_limit"}
+REQUIRES_APPROVAL = {"disable_flag", "set_memory_limit", "start_service"}
 
 TOOL_SPECS = [
     {
@@ -113,6 +115,22 @@ TOOL_SPECS = [
             "required": ["service", "memory_mb"],
         },
     },
+    {
+        "name": "list_stopped_services",
+        "description": "Çalışmayan servisleri, çıkış kodunu ve durma zamanını döner. "
+                       "'Ayakta olmayan servis var mı' sorusu için.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "start_service",
+        "description": "Durmuş bir servisi başlatır. Sistemi değiştirir, insan onayı istenir. "
+                       "Çalışan servislerde işe yaramaz, yeniden başlatma yapmaz.",
+        "parameters": {
+            "type": "object",
+            "properties": {"service": {"type": "string"}},
+            "required": ["service"],
+        },
+    },
 ]
 
 SYSTEM = """Sen bir IT olay inceleme asistanısın. Araçlarla kanıt topla, tahmin yürütme.
@@ -127,7 +145,7 @@ Kurallar:
   yakınsa ve yavaşlayan/hata veren servisle ilgiliyse en güçlü aday odur.
 - Kaynak düzeltmesini (set_memory_limit) ancak o servisin belleği sınırına gerçekten yakınsa (%85 üstü) iste.
 - Bir olay için tek bir aksiyon iste: kanıtın en güçlü gösterdiği düzeltme.
-- Bir düzeltme gerekiyorsa raporu yazmadan önce ilgili aksiyon aracını çağır (disable_flag, set_memory_limit).
+- Bir düzeltme gerekiyorsa raporu yazmadan önce ilgili aksiyon aracını çağır (disable_flag, set_memory_limit, start_service).
   Onayı kod insandan ister; sen metinde onay isteme. İnsan reddederse ısrar etme, raporda belirt.
 Servis haritası (ad tahmin etme, bunları kullan):
 - Sipariş: checkout / oteldemo.CheckoutService/PlaceOrder

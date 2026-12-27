@@ -75,7 +75,7 @@ def _last_call(tool_log: list, name: str) -> dict | None:
 
 def _verify(action: str, tool_log: list) -> dict | None:
     """Aksiyonu, agent'ın aksiyondan önce ölçtüğü değerle karşılaştırarak doğrular."""
-    if action == "disable_flag":
+    if action in ("disable_flag", "start_service"):
         before = _last_call(tool_log, "error_rate")
         if before:
             return verify_error_fix(before["args"]["service"], before["args"]["span_name"],

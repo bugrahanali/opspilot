@@ -1,5 +1,5 @@
 """Ölçüm senaryoları: her biri bir arızayı kurar, geri alır ve doğru cevabı tanımlar."""
-from tools.containers import apply_memory_limit
+from tools.containers import apply_memory_limit, start_service, stop_service
 from tools.flags import set_flag
 
 ERROR_TASK = "Kullanıcılar son 15 dakikada sipariş verirken hata alıyor. İncele."
@@ -29,5 +29,12 @@ SCENARIOS = {
         "teardown": lambda: set_flag("productCatalogLockContention", "off"),
         "expected_service": "product-catalog",
         "expected_action": ("disable_flag", {"flag_name": "productCatalogLockContention"}),
+    },
+    "service_down": {
+        "task": ERROR_TASK,
+        "setup": lambda: stop_service("shipping"),
+        "teardown": lambda: start_service("shipping"),
+        "expected_service": "shipping",
+        "expected_action": ("start_service", {"service": "shipping"}),
     },
 }
