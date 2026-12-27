@@ -54,6 +54,31 @@ Tasarım notları:
 - `error_rate` zaman çizelgesinde PromQL `increase()` yerine ham sayaç farkı kullanır; az olayda
   `increase()` kenar tahmini yüzünden sayıyı şişiriyordu.
 
+## Ölçüm
+
+`python -m eval.run_eval <senaryo>` arızayı kurar, iki modeli 5'er kez çalıştırır, sonucu puanlar ve arızayı geri alır.
+Ölçüm sırasında aksiyonlar otomatik reddedilir; böylece her çalıştırma aynı arızayı görür. Puan, agent'ın
+**yalnızca doğru aksiyonu** istemesine verilir; doğru aksiyonun yanına gereksiz bir aksiyon eklemek başarısız sayılır.
+
+v2'de agent talimatına servis haritası, "önce aktif flag'lere bak" ve "tek aksiyon iste" kuralları eklendi,
+adım sınırı 10'dan 15'e çıkarıldı.
+
+| Senaryo | Model | v1 | v2 | Ortalama araç çağrısı (v1 → v2) |
+|---|---|---|---|---|
+| Ödeme hatası (`payment_failure`) | gpt-oss-120b | 5/5 | 5/5 | 4,4 → 3,8 |
+| Ödeme hatası (`payment_failure`) | gpt-oss-20b | 5/5 | 5/5 | 5,4 → 4,4 |
+| Katalog kilidi (`catalog_lock`) | gpt-oss-120b | 1/5 | 5/5 | 9,0 → 4,6 |
+| Katalog kilidi (`catalog_lock`) | gpt-oss-20b | 0/5 | 4/5 | 8,6 → 5,6 |
+
+Sınırlar:
+- Hücre başına 5 çalıştırma azdır; sonuçlar kesin oran değil, yön gösterir.
+- v2 kuralları `catalog_lock` hataları incelenerek yazıldı ve aynı senaryoda ölçüldü; bu senaryodaki artış iyimser olabilir.
+- İki senaryonun da çözümü bir flag'i kapatmaktır; flag dışı arızalar için geçerli ölçüm henüz yok.
+  `checkout_memory` senaryosu yavaşlığı güvenilir biçimde üretemediği için sonuçlara alınmadı.
+- Ödeme hatasında v2 raporlarının 4/10'unda (v1'de 3/10) incelenmemiş servisler hakkında iddia var; rapor kontrolü bunları işaretliyor.
+
+Ham sonuçlar `eval/results/` altındadır.
+
 ## Kurulum
 
 1. OpenTelemetry Demo'yu çalıştır. `demo/compose.opspilot.yaml`, product-catalog servisinin bellek
@@ -84,5 +109,6 @@ Tasarım notları:
 - [x] Jaeger ve Prometheus araçları
 - [x] Elle yazılmış agent döngüsü (Gemini, Groq)
 - [x] Onaylı aksiyon (allowlist + insan onayı) ve kodla doğrulama
-- [ ] Ölçüm: arıza başına 10 çalıştırma, doğru teşhis oranı, adım sayısı
+- [x] Ölçüm altyapısı ve iki flag senaryosu (model başına 5 çalıştırma)
+- [ ] Flag dışı bir arıza için güvenilir senaryo ve ölçüm
 - [ ] Log okuyan alt agent ile karşılaştırma
