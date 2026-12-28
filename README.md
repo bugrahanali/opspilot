@@ -34,6 +34,7 @@ görev ──> LLM ──> araç çağrısı ──> agent döngüsü ──> Ja
 | `time_breakdown` | Jaeger | Sürenin hangi serviste geçiyor (servis başına kendi süresi)? |
 | `container_stats` | Docker | Konteynerlerin CPU, bellek ve bellek sınırı ne durumda? |
 | `set_memory_limit` | Docker | (aksiyon) Bellek sınırını yükselt; sadece artırma, en fazla 4 kat / 256 MB. İnsan onayı gerekir. |
+| `search_logs` | OpenSearch | Servisler hangi uyarı ve hataları yazmış? Benzer mesajları gruplar. |
 | `list_stopped_services` | Docker | Ayakta olmayan servis var mı, ne zaman durdu? |
 | `start_service` | Docker | (aksiyon) Durmuş bir servisi başlat; çalışan servise dokunmaz. İnsan onayı gerekir. |
 
@@ -48,6 +49,8 @@ görev ──> LLM ──> araç çağrısı ──> agent döngüsü ──> Ja
 - **Rapor kontrolü (`verify.py`):** Raporda adı geçen veri kaynakları ve servisler araç kaydıyla karşılaştırılır.
   Hiçbir araç sonucunda yer almayan servis iddiaları ("cart'ta artış yok" gibi) işaretlenir.
   Sınır: sayıların ve zaman iddialarının doğruluğu bu kontrolde yok.
+- **Rapor düzeltme:** Kontrolün bulduğu iddialar modele geri gönderilir; model ya ilgili aracı çağırıp doğrular ya da
+  iddiayı çıkarır. En fazla iki hak vardır ve bu adımda aksiyon çalıştırılamaz.
 - **Kayıt:** Her çalıştırmanın tüm konuşması, araç çağrıları ve doğrulama sonucu `runs/` altına JSON olarak yazılır.
 
 Tasarım notları:
@@ -65,22 +68,27 @@ Tasarım notları:
 v2'de agent talimatına servis haritası, "önce aktif flag'lere bak" ve "tek aksiyon iste" kuralları eklendi,
 adım sınırı 10'dan 15'e çıkarıldı.
 
-| Senaryo | Model | v1 | v2 | Ortalama araç çağrısı (v1 → v2) |
-|---|---|---|---|---|
-| Ödeme hatası (`payment_failure`) | gpt-oss-120b | 5/5 | 5/5 | 4,4 → 3,8 |
-| Ödeme hatası (`payment_failure`) | gpt-oss-20b | 5/5 | 5/5 | 5,4 → 4,4 |
-| Katalog kilidi (`catalog_lock`) | gpt-oss-120b | 1/5 | 5/5 | 9,0 → 4,6 |
-| Katalog kilidi (`catalog_lock`) | gpt-oss-20b | 0/5 | 4/5 | 8,6 → 5,6 |
-| Duran servis (`service_down`) | gpt-oss-120b | - | 5/5 | 4,6 |
-| Duran servis (`service_down`) | gpt-oss-20b | - | 5/5 | 4,0 |
+v3'te log aracı (`search_logs`) ve rapor düzeltme adımı eklendi; kota nedeniyle hücre başına 4 çalıştırma yapıldı.
+
+| Senaryo | Model | v1 | v2 | v3 | Ortalama araç çağrısı (v1 → v2 → v3) |
+|---|---|---|---|---|---|
+| Ödeme hatası (`payment_failure`) | gpt-oss-120b | 5/5 | 5/5 | 3/4 | 4,4 → 3,8 → 5,2 |
+| Ödeme hatası (`payment_failure`) | gpt-oss-20b | 5/5 | 5/5 | 3/4 | 5,4 → 4,4 → 4,5 |
+| Katalog kilidi (`catalog_lock`) | gpt-oss-120b | 1/5 | 5/5 | 3/4 | 9,0 → 4,6 → 5,8 |
+| Katalog kilidi (`catalog_lock`) | gpt-oss-20b | 0/5 | 4/5 | 4/4 | 8,6 → 5,6 → 6,8 |
+| Duran servis (`service_down`) | gpt-oss-120b | - | 5/5 | 4/4 | 4,6 → 5,0 |
+| Duran servis (`service_down`) | gpt-oss-20b | - | 5/5 | 4/4 | 4,0 → 5,8 |
+
+v3'te kök neden servisi 24 çalıştırmanın 24'ünde bulundu. Üç başarısızlığın ikisinde model, doğru aksiyonu
+reddedilince bellek artırmayı da istedi; birinde aracı çağırmak yerine metinde onay istedi. Düzeltme adımı,
+incelenmemiş servis iddiası içeren rapor sayısını 24'te 9'dan 3'e indirdi.
 
 Sınırlar:
-- Hücre başına 5 çalıştırma azdır; sonuçlar kesin oran değil, yön gösterir.
+- Hücre başına 4-5 çalıştırma azdır; sonuçlar kesin oran değil, yön gösterir.
 - v2 kuralları `catalog_lock` hataları incelenerek yazıldı ve aynı senaryoda ölçüldü; bu senaryodaki artış iyimser olabilir.
 - `service_down` görece kolaydır: trace'teki hata mesajı ulaşılamayan servisin adını içerir.
-- `service_down`, duran servis araçları eklendikten sonra ölçüldü; diğer senaryolar bu araçlarla yeniden ölçülmedi.
 - `checkout_memory` senaryosu yavaşlığı güvenilir biçimde üretemediği için sonuçlara alınmadı.
-- Ödeme hatasında v2 raporlarının 4/10'unda (v1'de 3/10) incelenmemiş servisler hakkında iddia var; rapor kontrolü bunları işaretliyor.
+- Düzeltme adımından sonra da kalan desteksiz iddialar raporda işaretlenir.
 
 Ham sonuçlar `eval/results/` altındadır.
 

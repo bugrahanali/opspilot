@@ -35,6 +35,7 @@ def score(run: dict, scenario: dict, requested: list) -> dict:
         "only_correct_action": action_ok and len(requested) == 1,
         "requested_actions": requested,
         "tool_calls": len(run["tool_log"]),
+        "unsupported_claims_first": len(run["first_report_problems"]),
         "unsupported_claims": len(run["report_problems"]),
     }
 
@@ -53,6 +54,7 @@ def _summary(name: str, model: str, results: list) -> dict:
         "action_correct": sum(r["action_correct"] for r in ok),
         "only_correct_action": sum(r.get("only_correct_action", False) for r in ok),
         "avg_tool_calls": round(sum(r["tool_calls"] for r in ok) / len(ok), 1) if ok else None,
+        "runs_with_unsupported_claims_first": sum(r["unsupported_claims_first"] > 0 for r in ok),
         "runs_with_unsupported_claims": sum(r["unsupported_claims"] > 0 for r in ok),
     }
 

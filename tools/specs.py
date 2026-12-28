@@ -3,6 +3,7 @@ from tools.jaeger import find_error_traces
 from tools.containers import container_stats, list_stopped_services, set_memory_limit, start_service
 from tools.flags import disable_flag, list_active_flags
 from tools.jaeger import time_breakdown
+from tools.logs import search_logs
 from tools.prometheus import error_rate, latency
 
 TOOLS = {
@@ -16,6 +17,7 @@ TOOLS = {
     "set_memory_limit": set_memory_limit,
     "list_stopped_services": list_stopped_services,
     "start_service": start_service,
+    "search_logs": search_logs,
 }
 
 # Sistemi değiştiren araçlar: çalışmadan önce insan onayı gerekir.
@@ -120,6 +122,19 @@ TOOL_SPECS = [
         "description": "Çalışmayan servisleri, çıkış kodunu ve durma zamanını döner. "
                        "'Ayakta olmayan servis var mı' sorusu için.",
         "parameters": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "search_logs",
+        "description": "Son N dakikadaki uyarı ve hata loglarını benzer mesajlara göre gruplar: servis, sayı, ilk ve son "
+                       "zaman, örnek mesaj. service boş bırakılırsa tüm uygulama servisleri. "
+                       "'Servis kendi içinde ne yazmış' sorusu için.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "service": {"type": ["string", "null"], "description": "Örn. checkout"},
+                "minutes": {"type": "integer"},
+            },
+        },
     },
     {
         "name": "start_service",

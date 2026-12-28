@@ -69,6 +69,7 @@ def check_report(report: str, tool_log: list[dict]) -> list[str]:
         "Prometheus": {"error_rate", "latency"},
         "Jaeger": {"find_error_traces", "time_breakdown"},
         "trace": {"find_error_traces", "time_breakdown"},
+        r"\blog(?!in)": {"search_logs"},
         "flag": {"list_active_flags", "disable_flag"},
     }
     for word, tools in sources.items():

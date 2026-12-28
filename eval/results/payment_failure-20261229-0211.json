@@ -1,0 +1,170 @@
+{
+  "summaries": [
+    {
+      "scenario": "payment_failure",
+      "model": "openai/gpt-oss-120b",
+      "runs": 4,
+      "failed_runs": 0,
+      "service_correct": 4,
+      "action_correct": 4,
+      "only_correct_action": 3,
+      "avg_tool_calls": 5.2,
+      "runs_with_unsupported_claims_first": 3,
+      "runs_with_unsupported_claims": 2
+    },
+    {
+      "scenario": "payment_failure",
+      "model": "openai/gpt-oss-20b",
+      "runs": 4,
+      "failed_runs": 0,
+      "service_correct": 4,
+      "action_correct": 3,
+      "only_correct_action": 3,
+      "avg_tool_calls": 4.5,
+      "runs_with_unsupported_claims_first": 2,
+      "runs_with_unsupported_claims": 0
+    }
+  ],
+  "runs": {
+    "openai/gpt-oss-120b": [
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": false,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ],
+          [
+            "set_memory_limit",
+            {
+              "memory_mb": 200,
+              "service": "payment"
+            }
+          ]
+        ],
+        "tool_calls": 9,
+        "unsupported_claims_first": 3,
+        "unsupported_claims": 0,
+        "seconds": 79
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 3,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 3
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 4,
+        "unsupported_claims_first": 3,
+        "unsupported_claims": 3,
+        "seconds": 74
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 5,
+        "unsupported_claims_first": 3,
+        "unsupported_claims": 3,
+        "seconds": 87
+      }
+    ],
+    "openai/gpt-oss-20b": [
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 3,
+        "unsupported_claims_first": 3,
+        "unsupported_claims": 0,
+        "seconds": 3
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 5,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 5
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "paymentFailure"
+            }
+          ]
+        ],
+        "tool_calls": 7,
+        "unsupported_claims_first": 3,
+        "unsupported_claims": 0,
+        "seconds": 35
+      },
+      {
+        "service_correct": true,
+        "action_correct": false,
+        "only_correct_action": false,
+        "requested_actions": [],
+        "tool_calls": 3,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 9
+      }
+    ]
+  }
+}

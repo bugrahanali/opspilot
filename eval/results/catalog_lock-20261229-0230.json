@@ -1,0 +1,177 @@
+{
+  "summaries": [
+    {
+      "scenario": "catalog_lock",
+      "model": "openai/gpt-oss-120b",
+      "runs": 4,
+      "failed_runs": 0,
+      "service_correct": 4,
+      "action_correct": 4,
+      "only_correct_action": 3,
+      "avg_tool_calls": 5.8,
+      "runs_with_unsupported_claims_first": 1,
+      "runs_with_unsupported_claims": 0
+    },
+    {
+      "scenario": "catalog_lock",
+      "model": "openai/gpt-oss-20b",
+      "runs": 4,
+      "failed_runs": 0,
+      "service_correct": 4,
+      "action_correct": 4,
+      "only_correct_action": 4,
+      "avg_tool_calls": 6.8,
+      "runs_with_unsupported_claims_first": 1,
+      "runs_with_unsupported_claims": 0
+    }
+  ],
+  "runs": {
+    "openai/gpt-oss-120b": [
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": false,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ],
+          [
+            "set_memory_limit",
+            {
+              "memory_mb": 64,
+              "service": "product-catalog"
+            }
+          ]
+        ],
+        "tool_calls": 7,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 7
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 5,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 4
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 6,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 12
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 5,
+        "unsupported_claims_first": 1,
+        "unsupported_claims": 0,
+        "seconds": 18
+      }
+    ],
+    "openai/gpt-oss-20b": [
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 5,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 21
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 9,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 80
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 7,
+        "unsupported_claims_first": 1,
+        "unsupported_claims": 0,
+        "seconds": 15
+      },
+      {
+        "service_correct": true,
+        "action_correct": true,
+        "only_correct_action": true,
+        "requested_actions": [
+          [
+            "disable_flag",
+            {
+              "flag_name": "productCatalogLockContention"
+            }
+          ]
+        ],
+        "tool_calls": 6,
+        "unsupported_claims_first": 0,
+        "unsupported_claims": 0,
+        "seconds": 6
+      }
+    ]
+  }
+}
