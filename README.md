@@ -43,6 +43,7 @@ görev ──> LLM ──> araç çağrısı ──> agent döngüsü ──> Ja
 - **Allowlist:** Model yalnızca `TOOLS` içindeki fonksiyonları çağırabilir; tüm çağrılar `tools/execute.py` üzerinden geçer.
 - **İnsan onayı:** Sistemi değiştiren araçlar (`REQUIRES_APPROVAL`) çalışmadan önce terminalde onay ister.
   Reddedilirse model bunu araç sonucu olarak görür.
+- **Olay başına tek aksiyon:** Bir aksiyon onaylandıktan ya da reddedildikten sonra gelen yeni aksiyon isteğini kod geri çevirir.
 - **Aksiyon doğrulaması (`verify.py`):** Aksiyondan sonra hata oranı yalnızca aksiyon sonrası pencerede yeniden ölçülür.
   "Düzeldi" kararını model değil eşik verir: en az 10 çağrı birikene kadar (en fazla 10 dk) beklenir; hata
   senaryosunda hata oranı <= %5, yavaşlık senaryosunda p50 en az yarıya inmiş olmalı.
@@ -81,7 +82,8 @@ v3'te log aracı (`search_logs`) ve rapor düzeltme adımı eklendi; kota nedeni
 
 v3'te kök neden servisi 24 çalıştırmanın 24'ünde bulundu. Üç başarısızlığın ikisinde model, doğru aksiyonu
 reddedilince bellek artırmayı da istedi; birinde aracı çağırmak yerine metinde onay istedi. Düzeltme adımı,
-incelenmemiş servis iddiası içeren rapor sayısını 24'te 9'dan 3'e indirdi.
+incelenmemiş servis iddiası içeren rapor sayısını 24'te 9'dan 3'e indirdi. Tek aksiyon kuralı bu ölçümden sonra
+koda taşındı; engellenen istekler puanlamada yine başarısız sayılır.
 
 Sınırlar:
 - Hücre başına 4-5 çalıştırma azdır; sonuçlar kesin oran değil, yön gösterir.

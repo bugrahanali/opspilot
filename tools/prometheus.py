@@ -7,6 +7,7 @@ PROM = "http://localhost:9090/api/v1"
 
 # OpenTelemetry Collector'ın span'lerden ürettiği sayaç (service_name, span_name, status_code).
 METRIC = "traces_span_metrics_calls_total"
+BASELINE_LOOKBACK = "7d"
 
 
 def _query(promql: str, **extra) -> list:
@@ -14,6 +15,10 @@ def _query(promql: str, **extra) -> list:
     resp = requests.get(f"{PROM}/{path}", params={"query": promql, **extra}, timeout=30)
     resp.raise_for_status()
     return resp.json()["data"]["result"]
+
+
+def _series_key(row: dict) -> frozenset:
+    return frozenset((k, v) for k, v in row["metric"].items() if k != "__name__")
 
 
 def _per_slice(selector: str, minutes: int, step_minutes: int) -> dict:
@@ -24,19 +29,23 @@ def _per_slice(selector: str, minutes: int, step_minutes: int) -> dict:
     """
     now = dt.datetime.now(dt.timezone.utc)
     start_ts = (now - dt.timedelta(minutes=minutes + step_minutes)).timestamp()
-    rows = _query(f"sum({selector})", start=start_ts, end=now.timestamp(), step=f"{step_minutes}m")
-    values = {round(ts): float(v) for ts, v in (rows[0]["values"] if rows else [])}
-    out, prev = {}, 0.0  # sayaç ilk olayda oluşur, öncesi 0
-    for i in range(minutes // step_minutes + 2):
-        ts = round(start_ts + i * step_minutes * 60)
-        if ts not in values:
-            continue
-        v = values[ts]
-        n = round(v - prev) if v >= prev else round(v)  # servis yeniden başlarsa sayaç sıfırlanır
-        prev = v
-        if i > 0:
-            out[dt.datetime.fromtimestamp(ts).strftime("%H:%M")] = n
-    return out
+    # Pencere bir veri boşluğuna denk gelirse sayacın boşluktan önceki değeri gerekir; yoksa eski toplam yeni sanılır.
+    # Seriler ayrı izlenir: toplam alınırsa silinmiş konteynerlerin eski sayaçları da karışır.
+    before = {_series_key(r): float(r["value"][1])
+              for r in _query(f"last_over_time({selector}[{BASELINE_LOOKBACK}])", time=start_ts)}
+    slices = [round(start_ts + i * step_minutes * 60) for i in range(minutes // step_minutes + 2)]
+    out = {}
+    for row in _query(selector, start=start_ts, end=now.timestamp(), step=f"{step_minutes}m"):
+        values = {round(ts): float(v) for ts, v in row["values"]}
+        prev = before.get(_series_key(row), 0.0)  # sayaç ilk olayda oluşur, öncesi 0
+        for ts in slices:
+            if ts not in values:
+                continue
+            v = values[ts]
+            if ts != slices[0]:
+                out[ts] = out.get(ts, 0) + round(v - prev if v >= prev else v)  # servis yeniden başlarsa sayaç sıfırlanır
+            prev = v
+    return {dt.datetime.fromtimestamp(ts).strftime("%H:%M"): n for ts, n in sorted(out.items())}
 
 
 def error_rate(service: str, span_name: str, minutes: int = 60, step_minutes: int = 5) -> dict:

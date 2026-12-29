@@ -29,10 +29,12 @@ def score(run: dict, scenario: dict, requested: list) -> dict:
     exp_name, exp_args = scenario["expected_action"]
     action_ok = any(name == exp_name and all(args.get(k) == v for k, v in exp_args.items())
                     for name, args in requested)
+    blocked = sum(bool(t["result"].get("blocked")) for t in run["tool_log"])
     return {
         "service_correct": scenario["expected_service"] in _what_section(run["report"]).lower(),
         "action_correct": action_ok,
-        "only_correct_action": action_ok and len(requested) == 1,
+        "only_correct_action": action_ok and len(requested) == 1 and not blocked,
+        "blocked_actions": blocked,
         "requested_actions": requested,
         "tool_calls": len(run["tool_log"]),
         "unsupported_claims_first": len(run["first_report_problems"]),

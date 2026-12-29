@@ -63,7 +63,7 @@ def investigate(task: str, messages: list, tool_log: list) -> str:
             name = call.function.name
             args = json.loads(call.function.arguments or "{}")
             print(f"[adım {step}] {name}({json.dumps(args, ensure_ascii=False)})")
-            result = call_tool(name, args)
+            result = call_tool(name, args, tool_log)
             print(f"          -> {json.dumps(result, ensure_ascii=False)[:200]}")
             tool_log.append({"name": name, "args": args, "result": result})
             messages.append({"role": "tool", "tool_call_id": call.id,
@@ -105,7 +105,7 @@ def revise_report(report: str, problems: list, messages: list, tool_log: list) -
             name, args = call.function.name, json.loads(call.function.arguments or "{}")
             # Şemada olmayan aracı da isteyebilir; düzeltme adımı sistemi değiştirmemeli.
             result = ({"error": "Düzeltme adımında aksiyon çalıştırılamaz."} if name in REQUIRES_APPROVAL
-                      else call_tool(name, args))
+                      else call_tool(name, args, tool_log))
             print(f"[düzeltme] {name}({json.dumps(args, ensure_ascii=False)})")
             tool_log.append({"name": name, "args": args, "result": result, "revision": True})
             messages.append({"role": "tool", "tool_call_id": call.id,

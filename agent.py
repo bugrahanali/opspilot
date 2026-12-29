@@ -29,22 +29,22 @@ def run(task: str) -> str:
         tools=[types.Tool(function_declarations=DECLARATIONS)],
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
     )
-    called = []
+    tool_log = []
 
     for step in range(1, MAX_STEPS + 1):
         resp = client.models.generate_content(model=MODEL, contents=history, config=config)
         history.append(resp.candidates[0].content)
 
         if not resp.function_calls:
-            print(f"[çağrılan araçlar: {', '.join(called) or 'hiçbiri'}]")
+            print(f"[çağrılan araçlar: {', '.join(t['name'] for t in tool_log) or 'hiçbiri'}]")
             return resp.text
 
         parts = []
         for call in resp.function_calls:
             print(f"[adım {step}] {call.name}({json.dumps(call.args, ensure_ascii=False)})")
-            result = call_tool(call.name, dict(call.args or {}))
+            result = call_tool(call.name, dict(call.args or {}), tool_log)
             print(f"          -> {json.dumps(result, ensure_ascii=False)[:200]}")
-            called.append(call.name)
+            tool_log.append({"name": call.name, "args": dict(call.args or {}), "result": result})
             parts.append(types.Part.from_function_response(name=call.name, response={"result": result}))
         history.append(types.Content(role="user", parts=parts))
 
