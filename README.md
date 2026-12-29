@@ -94,6 +94,23 @@ Sınırlar:
 
 Ham sonuçlar `eval/results/` altındadır.
 
+## Alt agent denemesi
+
+Logları ayrı bir agent'a okutmanın işe yarayıp yaramadığı, kaydedilmiş üç arıza ve bir sorunsuz aralıkta ölçüldü
+(`python -m eval.compare_log_agent <model>`). Alt agent logları kendi context'inde okur, ana agent'a yalnız kısa özet döner.
+Bu deneyde agent'lar yalnız log araçlarını kullandı; değerler iki modelin ortalamasıdır.
+
+| | Tek agent | Alt agent ile |
+|---|---|---|
+| Doğru kaynak servis | 14/16 | 11/16 |
+| Ana agent'ın en büyük context'i (token) | 1253 | 589 |
+| Toplam token | 3166 | 3515 |
+| Model isteği | 3,1 | 4,9 |
+
+**Karar:** Alt agent ana akışa eklenmedi. `search_logs` benzer satırları zaten gruplayıp küçülttüğü için korunacak
+context az; özet ise bazen kaynağı gösteren ayrıntıyı düşürüyor. Fark 16 çalıştırmada 3'tür, kesin oran değildir.
+Tek agent'ın context'i dolmaya başlarsa bu karar yeniden ölçülmelidir.
+
 ## Kurulum
 
 1. OpenTelemetry Demo'yu çalıştır. `demo/compose.opspilot.yaml`, product-catalog servisinin bellek
@@ -127,4 +144,4 @@ Ham sonuçlar `eval/results/` altındadır.
 - [x] Ölçüm altyapısı ve iki flag senaryosu (model başına 5 çalıştırma)
 - [x] Flag dışı arıza: duran servisi bulma ve onayla başlatma
 - [ ] Kaynak kaynaklı yavaşlık için güvenilir senaryo ve ölçüm
-- [ ] Log okuyan alt agent ile karşılaştırma
+- [x] Log okuyan alt agent ile karşılaştırma

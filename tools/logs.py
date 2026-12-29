@@ -14,6 +14,7 @@ NOISY_SERVICE = "otelcol-contrib"
 MAX_LOGS = 2000
 MAX_GROUPS = 8
 MAX_MESSAGE_LENGTH = 250
+MAX_LINES = 20
 
 
 def _base_url() -> str:
@@ -87,6 +88,28 @@ def _search(service: str | None, start: dt.datetime, end: dt.datetime) -> dict:
     return result
 
 
-def search_logs(service: str | None = None, minutes: int = 15) -> dict:
+def _window(minutes: int) -> tuple[dt.datetime, dt.datetime]:
     now = dt.datetime.now(dt.timezone.utc)
-    return _search(service, now - dt.timedelta(minutes=minutes), now)
+    return now - dt.timedelta(minutes=minutes), now
+
+
+def search_logs(service: str | None = None, minutes: int = 15) -> dict:
+    return _search(service, *_window(minutes))
+
+
+def read_logs(service: str, contains: str | None = None, minutes: int = 15) -> dict:
+    """Bir servisin son log satırları, seviye ayrımı olmadan. contains verilirse yalnız o ifadeyi içerenler."""
+    start, end = _window(minutes)
+    filters = [{"range": {"@timestamp": {"gte": start.isoformat(), "lt": end.isoformat()}}},
+               {"term": {"resource.service.name.keyword": service}}]
+    if contains:
+        filters.append({"multi_match": {"query": contains, "type": "phrase",
+                                        "fields": ["body", "attributes.exception.message", "attributes.err"]}})
+    query = {"size": MAX_LINES, "track_total_hits": True, "query": {"bool": {"filter": filters}},
+             "sort": [{"@timestamp": "desc"}]}
+    resp = requests.post(f"{_base_url()}/otel-logs-*/_search", json=query, timeout=30)
+    resp.raise_for_status()
+    hits = resp.json()["hits"]
+    lines = [f'{_local_time(h["_source"]["@timestamp"])} {h["_source"].get("severity", {}).get("text", "-").lower()} '
+             f'{_message(h["_source"])[:MAX_MESSAGE_LENGTH]}' for h in hits["hits"]]
+    return {"service": service, "matching_logs": hits["total"]["value"], "latest_lines": lines}

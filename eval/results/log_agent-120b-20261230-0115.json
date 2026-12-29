@@ -1,0 +1,307 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "rows": [
+    {
+      "mode": "single",
+      "case": "payment_failure",
+      "expected": "payment",
+      "found": "payment",
+      "correct": true,
+      "main_peak_context": 1724,
+      "total_tokens": 4028,
+      "requests": 4,
+      "tools": [
+        "search_logs",
+        "read_logs",
+        "read_logs"
+      ],
+      "sub_tools": [],
+      "seconds": 3,
+      "answer": "SERVİS: payment  \nSEBEP: Geçersiz token nedeniyle ödeme istekleri başarısız oluyor."
+    },
+    {
+      "mode": "sub_agent",
+      "case": "payment_failure",
+      "expected": "payment",
+      "found": "payment",
+      "correct": true,
+      "main_peak_context": 568,
+      "total_tokens": 2632,
+      "requests": 4,
+      "tools": [
+        "analyze_logs"
+      ],
+      "sub_tools": [
+        [
+          "search_logs"
+        ]
+      ],
+      "seconds": 3,
+      "answer": "SERVİS: Payment  \nSEBEP: Geçersiz token nedeniyle ödeme isteği başarısız oluyor, bu da sipariş sırasında kartın alınamamasına yol açıyor."
+    },
+    {
+      "mode": "single",
+      "case": "catalog_lock",
+      "expected": "product-catalog",
+      "found": "product-catalog",
+      "correct": true,
+      "main_peak_context": 2449,
+      "total_tokens": 7776,
+      "requests": 5,
+      "tools": [
+        "search_logs",
+        "read_logs",
+        "search_logs",
+        "read_logs"
+      ],
+      "sub_tools": [],
+      "seconds": 3,
+      "answer": "SERVİS: product-catalog  \nSEBEP: Veritabanı sorgularının (ListProducts ve GetProduct) aşırı uzun sürmesi, frontend servisinde zaman aşımı hatalarına yol açıyor."
+    },
+    {
+      "mode": "sub_agent",
+      "case": "catalog_lock",
+      "expected": "product-catalog",
+      "found": "frontend",
+      "correct": false,
+      "main_peak_context": 546,
+      "total_tokens": 4193,
+      "requests": 5,
+      "tools": [
+        "analyze_logs"
+      ],
+      "sub_tools": [
+        [
+          "search_logs",
+          "search_logs"
+        ]
+      ],
+      "seconds": 12,
+      "answer": "SERVİS: frontend  \nSEBEP: API isteklerinin deadline aşımına uğraması, sipariş sürecinde zaman aşımı hatalarına yol açıyor."
+    },
+    {
+      "mode": "single",
+      "case": "service_down",
+      "expected": "shipping",
+      "found": "shipping",
+      "correct": true,
+      "main_peak_context": 827,
+      "total_tokens": 2119,
+      "requests": 3,
+      "tools": [
+        "search_logs",
+        "read_logs"
+      ],
+      "sub_tools": [],
+      "seconds": 2,
+      "answer": "SERVİS: shipping  \nSEBEP: DNS çözümlemesi başarısız olduğu için shipping servisine bağlanılamıyor."
+    },
+    {
+      "mode": "sub_agent",
+      "case": "service_down",
+      "expected": "shipping",
+      "found": "shipping",
+      "correct": true,
+      "main_peak_context": 620,
+      "total_tokens": 3004,
+      "requests": 4,
+      "tools": [
+        "analyze_logs"
+      ],
+      "sub_tools": [
+        [
+          "search_logs"
+        ]
+      ],
+      "seconds": 10,
+      "answer": "SERVİS: shipping\nSEBEP: DNS çözümleme hatası nedeniyle shipping servisine bağlanılamaması."
+    },
+    {
+      "mode": "single",
+      "case": "healthy",
+      "expected": "yok",
+      "found": "yok",
+      "correct": true,
+      "main_peak_context": 609,
+      "total_tokens": 2051,
+      "requests": 3,
+      "tools": [
+        "search_logs",
+        "read_logs"
+      ],
+      "sub_tools": [],
+      "seconds": 2,
+      "answer": "SERVİS: yok  \nSEBEP: Son 15 dakikadaki uyarı ve hata loglarında soruna işaret eden bir kayıt bulunmadı."
+    },
+    {
+      "mode": "sub_agent",
+      "case": "healthy",
+      "expected": "yok",
+      "found": "yok",
+      "correct": true,
+      "main_peak_context": 548,
+      "total_tokens": 2524,
+      "requests": 4,
+      "tools": [
+        "analyze_logs"
+      ],
+      "sub_tools": [
+        [
+          "search_logs"
+        ]
+      ],
+      "seconds": 10,
+      "answer": "Loglarda sipariş verme aşamasına ait herhangi bir hata veya uyarı bulunmadı.  \n\nSERVİS: yok  \nSEBEP: Loglarda sorunun kaynağına dair kanıt yok."
+    },
+    {
+      "mode": "single",
+      "case": "payment_failure",
+      "expected": "payment",
+      "found": "payment",
+      "correct": true,
+      "main_peak_context": 1625,
+      "total_tokens": 4479,
+      "requests": 4,
+      "tools": [
+        "search_logs",
+        "read_logs",
+        "read_logs"
+      ],
+      "sub_tools": [],
+      "seconds": 9,
+      "answer": "SERVİS: payment  \nSEBEP: Geçersiz token nedeniyle ödeme isteği başarısız oluyor, bu da siparişlerde kartın şarj edilememesine yol açıyor."
+    },
+    {
+      "mode": "sub_agent",
+      "case": "payment_failure",
+      "expected": "payment",
+      "found": "payment",
+      "correct": true,
+      "main_peak_context": 547,
+      "total_tokens": 2324,
+      "requests": 4,
+      "tools": [
+        "analyze_logs"
+      ],
+      "sub_tools": [
+        [
+          "search_logs"
+        ]
+      ],
+      "seconds": 9,
+      "answer": "Kullanıcıların sipariş verirken yaşadığı sorunların kaynağı **payment** servisidir; checkout servisi hatayı bu servis üzerinden yükseltiyor.\n\nSERVİS: payment\nSEBEP: Ödeme servisi token hatası nedeniyle istekleri reddediyor."
+    },
+    {
+      "mode": "single",
+      "case": "catalog_lock",
+      "expected": "product-catalog",
+      "found": "product-catalog",
+      "correct": true,
+      "main_peak_context": 2149,
+      "total_tokens": 5724,
+      "requests": 4,
+      "tools": [
+        "search_logs",
+        "read_logs",
+        "read_logs"
+      ],
+      "sub_tools": [],
+      "seconds": 10,
+      "answer": "SERVİS: product-catalog  \nSEBEP: Veritabanı sorgularının aşırı yavaşlaması, frontend servisinin zaman aşımı hataları vermesine yol açıyor."
+    },
+    {
+      "mode": "sub_agent",
+      "case": "catalog_lock",
+      "expected": "product-catalog",
+      "found": "product-catalog",
+      "correct": true,
+      "main_peak_context": 587,
+      "total_tokens": 3422,
+      "requests": 4,
+      "tools": [
+        "analyze_logs"
+      ],
+      "sub_tools": [
+        [
+          "search_logs"
+        ]
+      ],
+      "seconds": 9,
+      "answer": "Sipariş verme sürecinde hatayı **product‑catalog** servisi (yavaş sorgular) başlatıyor.  \nSERVİS: product-catalog  \nSEBEP: Yavaş veri tabanı sorguları nedeniyle zaman aşımı hataları tetikleniyor."
+    },
+    {
+      "mode": "single",
+      "case": "service_down",
+      "expected": "shipping",
+      "found": "shipping",
+      "correct": true,
+      "main_peak_context": 840,
+      "total_tokens": 2501,
+      "requests": 3,
+      "tools": [
+        "search_logs",
+        "read_logs"
+      ],
+      "sub_tools": [],
+      "seconds": 2,
+      "answer": "SERVİS: shipping  \nSEBEP: DNS çözümlemesi başarısız, shipping servisi bulunamıyor."
+    },
+    {
+      "mode": "sub_agent",
+      "case": "service_down",
+      "expected": "shipping",
+      "found": "shipping",
+      "correct": true,
+      "main_peak_context": 647,
+      "total_tokens": 4392,
+      "requests": 5,
+      "tools": [
+        "analyze_logs"
+      ],
+      "sub_tools": [
+        [
+          "search_logs",
+          "search_logs"
+        ]
+      ],
+      "seconds": 16,
+      "answer": "SERVİS: Shipping  \nSEBEP: DNS hatası nedeniyle Shipping servisine bağlanamıyor, bu da sipariş verme sürecinin başarısız olmasına yol açıyor."
+    },
+    {
+      "mode": "single",
+      "case": "healthy",
+      "expected": "yok",
+      "found": "yok",
+      "correct": true,
+      "main_peak_context": 609,
+      "total_tokens": 1285,
+      "requests": 2,
+      "tools": [
+        "search_logs"
+      ],
+      "sub_tools": [],
+      "seconds": 1,
+      "answer": "Son 15 dakikadaki uyarı ve hata logları incelendi; bu zaman diliminde herhangi bir uyarı veya hata kaydı bulunmadı.\n\nSERVİS: yok  \nSEBEP: Loglarda sorun görünmüyor."
+    },
+    {
+      "mode": "sub_agent",
+      "case": "healthy",
+      "expected": "yok",
+      "found": "yok",
+      "correct": true,
+      "main_peak_context": 513,
+      "total_tokens": 2430,
+      "requests": 4,
+      "tools": [
+        "analyze_logs"
+      ],
+      "sub_tools": [
+        [
+          "search_logs"
+        ]
+      ],
+      "seconds": 2,
+      "answer": "Loglarda ilgili bir hata ya da uyarı bulunmadığı için sorunun kaynağını belirlemek mümkün değil.  \n\nSERVİS: yok  \nSEBEP: Loglarda hatalı işlem ya da uyarı kaydı bulunmadı."
+    }
+  ]
+}
